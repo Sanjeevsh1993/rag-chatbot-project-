@@ -1,0 +1,80 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+ <modelVersion>4.0.0</modelVersion>
+
+ <groupId>com.example</groupId>
+ <artifactId>rag-chatbot</artifactId>
+ <version>1.0</version>
+
+ <parent>
+   <groupId>org.springframework.boot</groupId>
+   <artifactId>spring-boot-starter-parent</artifactId>
+   <version>3.2.5</version>
+ </parent>
+
+ <properties>
+   <java.version>17</java.version>
+   <langchain4j.version>0.31.0</langchain4j.version>
+ </properties>
+
+ <dependencies>
+
+  <!-- Spring Boot Web (includes multipart + RestTemplate) -->
+  <dependency>
+   <groupId>org.springframework.boot</groupId>
+   <artifactId>spring-boot-starter-web</artifactId>
+  </dependency>
+
+  <!-- Actuator: /actuator/health, /actuator/info, metrics -->
+  <dependency>
+   <groupId>org.springframework.boot</groupId>
+   <artifactId>spring-boot-starter-actuator</artifactId>
+  </dependency>
+
+  <!-- LangChain4j core -->
+  <dependency>
+   <groupId>dev.langchain4j</groupId>
+   <artifactId>langchain4j</artifactId>
+   <version>${langchain4j.version}</version>
+  </dependency>
+
+  <!-- Ollama integration (chat + embedding) -->
+  <dependency>
+   <groupId>dev.langchain4j</groupId>
+   <artifactId>langchain4j-ollama</artifactId>
+   <version>${langchain4j.version}</version>
+  </dependency>
+
+  <!-- Qdrant vector store (uses Java client 1.7.1 — pin Qdrant Docker to v1.7.4) -->
+  <dependency>
+   <groupId>dev.langchain4j</groupId>
+   <artifactId>langchain4j-qdrant</artifactId>
+   <version>${langchain4j.version}</version>
+  </dependency>
+
+  <!-- PDF text extraction -->
+  <dependency>
+   <groupId>org.apache.pdfbox</groupId>
+   <artifactId>pdfbox</artifactId>
+   <version>2.0.30</version>
+  </dependency>
+
+  <!-- Testing -->
+  <dependency>
+   <groupId>org.springframework.boot</groupId>
+   <artifactId>spring-boot-starter-test</artifactId>
+   <scope>test</scope>
+  </dependency>
+
+ </dependencies>
+
+ <build>
+  <plugins>
+   <plugin>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-maven-plugin</artifactId>
+   </plugin>
+  </plugins>
+ </build>
+</project>

@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+
+  # ── Qdrant vector database ───────────────────────────────────────────────────
+  # IMPORTANT: Pinned to v1.7.4 to match LangChain4j Qdrant Java client 1.7.1.
+  # Do NOT upgrade to latest without also upgrading LangChain4j.
+  qdrant:
+    image: qdrant/qdrant:v1.7.4
+    ports:
+      - "6333:6333"   # REST API  → http://localhost:6333/dashboard
+      - "6334:6334"   # gRPC API  → used by LangChain4j QdrantEmbeddingStore
+    volumes:
+      - ./qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  # ── Redis (optional – conversation memory persistence) ───────────────────────
+  # The app uses in-memory conversation store by default.
+  # To enable Redis-backed memory: set memory.type=redis in application.yml
+  # and uncomment this service.
+  #
+  # redis:
+  #   image: redis:7-alpine
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - ./redis_data:/data
+  #   command: redis-server --appendonly yes
+  #   restart: unless-stopped

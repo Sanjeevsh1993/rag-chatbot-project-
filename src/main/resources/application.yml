@@ -1,0 +1,65 @@
+server:
+  port: 9099
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+# ── Ollama ──────────────────────────────────────────────────────────────────
+ollama:
+  base-url: http://localhost:11434
+  model: llama3
+  embedding-model: nomic-embed-text
+
+# ── Qdrant ───────────────────────────────────────────────────────────────────
+qdrant:
+  host: localhost
+  grpc-port: 6334        # used by LangChain4j QdrantEmbeddingStore
+  rest-port: 6333        # used for REST collection management
+  collection: hr-policy
+  vector-size: 768       # nomic-embed-text output dimension
+
+# ── Ingestion Pipeline ────────────────────────────────────────────────────────
+ingestion:
+  chunk-size: 500        # characters per chunk
+  chunk-overlap: 50      # overlapping characters between consecutive chunks
+  startup:
+    enabled: false       # set to true to ingest a PDF when the app starts
+    pdf-path: ""         # absolute path to the PDF (e.g. C:/data/hr-policy.pdf)
+
+# ── Retrieval Pipeline ────────────────────────────────────────────────────────
+retrieval:
+  top-k: 5              # final number of chunks returned to the LLM
+  min-score: 0.0        # minimum similarity threshold (0.0 = no filter)
+
+  hybrid-search:
+    alpha: 0.7          # weight for vector score vs BM25 (0=BM25-only, 1=vector-only)
+    expansion-factor: 3 # topK × this = candidate pool size for hybrid scoring
+
+  query-rewriting:
+    enabled: true       # rewrite follow-up questions into standalone queries
+
+  reranker:
+    enabled: true       # rerank candidates by keyword overlap after hybrid search
+    keyword-weight: 0.3 # weight of keyword overlap vs original score (0–1)
+
+# ── Conversation Memory ───────────────────────────────────────────────────────
+memory:
+  max-turns: 10         # number of message turns kept per session (user+assistant each count as 1)
+  # type: in-memory     # options: in-memory (default) | redis (requires Redis service)
+
+# ── Guardrails ────────────────────────────────────────────────────────────────
+guardrails:
+  max-question-length: 1000   # reject questions longer than this
+
+# ── Actuator ──────────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

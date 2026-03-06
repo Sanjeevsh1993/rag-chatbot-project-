@@ -1,0 +1,564 @@
+{
+  "info": {
+    "name": "Ollama API Tests",
+    "_postman_id": "ollama-api-collection-v1",
+    "description": "Direct Ollama API tests to verify models are loaded and working correctly.\n\nBase URL: http://localhost:11434\n\nStart Ollama before running:\n  Windows: C:\\Users\\<user>\\AppData\\Local\\Programs\\Ollama\\ollama.exe serve\n  Mac/Linux: ollama serve\n\nRequired models:\n  ollama pull llama3\n  ollama pull nomic-embed-text",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "ollamaUrl",
+      "value": "http://localhost:11434",
+      "type": "string"
+    },
+    {
+      "key": "embeddingModel",
+      "value": "nomic-embed-text",
+      "type": "string"
+    },
+    {
+      "key": "chatModel",
+      "value": "llama3",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Model Management",
+      "item": [
+        {
+          "name": "List All Models",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has models array', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('models');",
+                  "    pm.expect(body.models).to.be.an('array');",
+                  "});",
+                  "pm.test('llama3 is available', () => {",
+                  "    const models = pm.response.json().models.map(m => m.name);",
+                  "    pm.expect(models.some(n => n.includes('llama3'))).to.be.true;",
+                  "});",
+                  "pm.test('nomic-embed-text is available', () => {",
+                  "    const models = pm.response.json().models.map(m => m.name);",
+                  "    pm.expect(models.some(n => n.includes('nomic-embed-text'))).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{ollamaUrl}}/api/tags",
+              "host": ["{{ollamaUrl}}"],
+              "path": ["api", "tags"]
+            },
+            "description": "List all locally installed Ollama models.\n\nExpected: Both 'llama3' and 'nomic-embed-text' appear in the models array.\n\nIf missing, run:\n  ollama pull llama3\n  ollama pull nomic-embed-text"
+          },
+          "response": [
+            {
+              "name": "200 OK - Models Listed",
+              "originalRequest": {
+                "method": "GET",
+                "url": { "raw": "{{ollamaUrl}}/api/tags" }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"models\": [\n    {\n      \"name\": \"llama3:latest\",\n      \"model\": \"llama3:latest\",\n      \"size\": 4661224676,\n      \"details\": {\n        \"family\": \"llama\",\n        \"parameter_size\": \"8.0B\",\n        \"quantization_level\": \"Q4_0\"\n      }\n    },\n    {\n      \"name\": \"nomic-embed-text:latest\",\n      \"model\": \"nomic-embed-text:latest\",\n      \"size\": 274302450,\n      \"details\": {\n        \"family\": \"nomic-bert\",\n        \"parameter_size\": \"137M\",\n        \"quantization_level\": \"F16\"\n      }\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Show Model Info - llama3",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"llama3\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{ollamaUrl}}/api/show",
+              "host": ["{{ollamaUrl}}"],
+              "path": ["api", "show"]
+            },
+            "description": "Get detailed information about the llama3 model including its system prompt, context window, and capabilities."
+          },
+          "response": []
+        },
+        {
+          "name": "Show Model Info - nomic-embed-text",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"nomic-embed-text\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{ollamaUrl}}/api/show",
+              "host": ["{{ollamaUrl}}"],
+              "path": ["api", "show"]
+            },
+            "description": "Get detailed information about the nomic-embed-text embedding model."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Embedding Tests",
+      "item": [
+        {
+          "name": "Embed Single Text (Legacy /api/embeddings)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns embedding array', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('embedding');",
+                  "    pm.expect(body.embedding).to.be.an('array');",
+                  "});",
+                  "pm.test('Embedding is 768-dimensional', () => {",
+                  "    const embedding = pm.response.json().embedding;",
+                  "    pm.expect(embedding.length).to.equal(768);",
+                  "});",
+                  "pm.test('Embedding values are numbers', () => {",
+                  "    const embedding = pm.response.json().embedding;",
+                  "    pm.expect(embedding[0]).to.be.a('number');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{embeddingModel}}\",\n  \"prompt\": \"What is the company annual leave policy?\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{ollamaUrl}}/api/embeddings",
+              "host": ["{{ollamaUrl}}"],
+              "path": ["api", "embeddings"]
+            },
+            "description": "Legacy embedding endpoint used by LangChain4j 0.31.0.\n\nRequest field: 'prompt' (not 'input')\nResponse field: 'embedding' (single array of 768 floats)\n\nThis is the endpoint our Spring Boot app calls internally via OllamaEmbeddingModel.\n\nTest assertions:\n  - Returns 200\n  - embedding array has exactly 768 elements\n  - Values are floating-point numbers"
+          },
+          "response": [
+            {
+              "name": "200 OK - 768d Embedding",
+              "originalRequest": {
+                "method": "POST",
+                "url": { "raw": "{{ollamaUrl}}/api/embeddings" },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"model\": \"nomic-embed-text\",\n  \"prompt\": \"annual leave policy\"\n}"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"embedding\": [0.6654, 0.2695, -4.4266, -0.2071, 1.4543, \"...768 values total...\"]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Embed Single Text (New /api/embed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns embeddings array', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('embeddings');",
+                  "    pm.expect(body.embeddings).to.be.an('array');",
+                  "});",
+                  "pm.test('First embedding is 768-dimensional', () => {",
+                  "    const embeddings = pm.response.json().embeddings;",
+                  "    pm.expect(embeddings[0].length).to.equal(768);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{embeddingModel}}\",\n  \"input\": \"What is the company annual leave policy?\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{ollamaUrl}}/api/embed",
+              "host": ["{{ollamaUrl}}"],
+              "path": ["api", "embed"]
+            },
+            "description": "New batch embedding endpoint (Ollama 0.17+).\n\nDifferences from /api/embeddings:\n  - Request field: 'input' instead of 'prompt'\n  - Response field: 'embeddings' (array of arrays, supports batch)\n  - Endpoint: /api/embed (not /api/embeddings)\n\nNOTE: LangChain4j 0.31.0 uses the LEGACY endpoint (/api/embeddings).\nThis new endpoint is for future compatibility."
+          },
+          "response": [
+            {
+              "name": "200 OK - Batch Embeddings",
+              "originalRequest": {
+                "method": "POST",
+                "url": { "raw": "{{ollamaUrl}}/api/embed" }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"model\": \"nomic-embed-text\",\n  \"embeddings\": [\n    [0.0288, 0.0116, -0.1916, \"...768 values...\"]\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Embed Batch (Multiple Texts)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns 3 embeddings for 3 inputs', () => {",
+                  "    const embeddings = pm.response.json().embeddings;",
+                  "    pm.expect(embeddings.length).to.equal(3);",
+                  "});",
+                  "pm.test('Each embedding is 768-dimensional', () => {",
+                  "    const embeddings = pm.response.json().embeddings;",
+                  "    embeddings.forEach(emb => pm.expect(emb.length).to.equal(768));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{embeddingModel}}\",\n  \"input\": [\n    \"Employees are entitled to 20 days annual leave.\",\n    \"Sick leave is 10 days per year.\",\n    \"Work from home is allowed up to 3 days per week.\"\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{ollamaUrl}}/api/embed",
+              "host": ["{{ollamaUrl}}"],
+              "path": ["api", "embed"]
+            },
+            "description": "Embed multiple texts in a single API call.\nThis is more efficient than calling the endpoint once per text.\n\nExpected: embeddings array with 3 items, each 768 floats."
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Semantic Similarity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Embed two semantically similar texts and verify their vectors are close",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "// Cosine similarity helper",
+                  "function cosineSim(a, b) {",
+                  "    let dot = 0, normA = 0, normB = 0;",
+                  "    for (let i = 0; i < a.length; i++) {",
+                  "        dot   += a[i] * b[i];",
+                  "        normA += a[i] * a[i];",
+                  "        normB += b[i] * b[i];",
+                  "    }",
+                  "    return dot / (Math.sqrt(normA) * Math.sqrt(normB));",
+                  "}",
+                  "",
+                  "pm.test('Similar texts have high cosine similarity (>0.5)', () => {",
+                  "    const embeddings = pm.response.json().embeddings;",
+                  "    const sim = cosineSim(embeddings[0], embeddings[1]);",
+                  "    console.log('Cosine similarity (annual leave vs vacation):', sim);",
+                  "    pm.expect(sim).to.be.above(0.5);",
+                  "});",
+                  "",
+                  "pm.test('Different topics have lower similarity', () => {",
+                  "    const embeddings = pm.response.json().embeddings;",
+                  "    const sim1 = cosineSim(embeddings[0], embeddings[1]); // similar",
+                  "    const sim2 = cosineSim(embeddings[0], embeddings[2]); // different",
+                  "    console.log('Similar pair:', sim1, '| Different pair:', sim2);",
+                  "    pm.expect(sim1).to.be.above(sim2);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{embeddingModel}}\",\n  \"input\": [\n    \"annual leave policy for employees\",\n    \"vacation days and paid time off\",\n    \"company quarterly financial results\"\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{ollamaUrl}}/api/embed",
+              "host": ["{{ollamaUrl}}"],
+              "path": ["api", "embed"]
+            },
+            "description": "Verify that the embedding model captures semantic meaning.\n\nTexts 1 & 2 are about the same topic (leave/vacation) → high cosine similarity\nText 3 is about a different topic (finance) → lower similarity\n\nThe Postman test script computes cosine similarity and asserts:\n  - similar pair similarity > 0.5\n  - similar pair > different pair similarity\n\nCheck the Test Results and Console tabs to see the actual similarity scores."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Chat / Generation Tests",
+      "item": [
+        {
+          "name": "Generate - Simple (Non-Streaming)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has response field', () => {",
+                  "    pm.expect(pm.response.json()).to.have.property('response');",
+                  "});",
+                  "pm.test('Response is non-empty string', () => {",
+                  "    pm.expect(pm.response.json().response).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test('done is true', () => {",
+                  "    pm.expect(pm.response.json().done).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{chatModel}}\",\n  \"prompt\": \"What is RAG (Retrieval-Augmented Generation)? Answer in 2 sentences.\",\n  \"stream\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{ollamaUrl}}/api/generate",
+              "host": ["{{ollamaUrl}}"],
+              "path": ["api", "generate"]
+            },
+            "description": "Direct text generation via llama3.\n\n'stream: false' returns a single complete JSON response.\n'stream: true' would return newline-delimited JSON chunks.\n\nThis is what LangChain4j calls internally when ChatService invokes chatLanguageModel.generate(prompt)."
+          },
+          "response": [
+            {
+              "name": "200 OK - Generated Response",
+              "originalRequest": {
+                "method": "POST",
+                "url": { "raw": "{{ollamaUrl}}/api/generate" }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"model\": \"llama3\",\n  \"response\": \"RAG (Retrieval-Augmented Generation) is an AI technique that combines information retrieval with text generation, where relevant documents are fetched from a knowledge base and provided as context to a language model before generating an answer. This approach reduces hallucination by grounding the model's responses in retrieved factual information.\",\n  \"done\": true,\n  \"total_duration\": 8500000000,\n  \"prompt_eval_count\": 15,\n  \"eval_count\": 58\n}"
+            }
+          ]
+        },
+        {
+          "name": "Chat API - Multi-turn Format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has message object', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('message');",
+                  "    pm.expect(body.message).to.have.property('content');",
+                  "});",
+                  "pm.test('Role is assistant', () => {",
+                  "    pm.expect(pm.response.json().message.role).to.equal('assistant');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{chatModel}}\",\n  \"stream\": false,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an HR Policy Assistant. Answer only using the provided context.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"How many days of annual leave do employees get?\"\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": \"Employees are entitled to 20 days of paid annual leave per year.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Can they carry it forward?\"\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{ollamaUrl}}/api/chat",
+              "host": ["{{ollamaUrl}}"],
+              "path": ["api", "chat"]
+            },
+            "description": "Multi-turn chat format with system prompt, conversation history.\n\nThis demonstrates how conversation memory works — prior Q&A turns are included in the messages array so the model has context for follow-up questions.\n\nResponse: { message: { role: 'assistant', content: '...' } }"
+          },
+          "response": []
+        },
+        {
+          "name": "RAG Prompt - Manual Pipeline Test",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Answer mentions 20 days', () => {",
+                  "    const response = pm.response.json().response;",
+                  "    pm.expect(response.toLowerCase()).to.include('20');",
+                  "});",
+                  "pm.test('Answer is grounded in context', () => {",
+                  "    const response = pm.response.json().response;",
+                  "    pm.expect(response).to.not.include('I do not know');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{chatModel}}\",\n  \"stream\": false,\n  \"prompt\": \"You are an HR Policy Assistant for Acme Corp.\\nAnswer the question using ONLY the HR policy information provided in the context below.\\nIf the answer cannot be found in the context, say: 'I could not find relevant HR policy information.'\\n\\nContext:\\nAll full-time employees are entitled to 20 days of paid annual leave per calendar year. Part-time employees receive leave on a pro-rata basis. Leave must be requested through the HR portal at least 5 working days in advance for periods up to 5 days, and 10 working days in advance for longer periods. Unused leave of up to 5 days may be carried forward to the following calendar year.\\n\\nUser Question:\\nHow many days of annual leave do employees get?\\n\\nAnswer:\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{ollamaUrl}}/api/generate",
+              "host": ["{{ollamaUrl}}"],
+              "path": ["api", "generate"]
+            },
+            "description": "Manual simulation of the full RAG prompt our ChatService builds.\n\nThis is the exact prompt structure sent by ChatService:\n  - System instruction (HR assistant role)\n  - Context block (retrieved chunks from Qdrant)\n  - User question\n  - 'Answer:' trigger\n\nUse this to test how llama3 responds to different context / question combinations without going through the full Spring Boot stack."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Performance & Load",
+      "item": [
+        {
+          "name": "Embedding Latency Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Embedding returned correctly', () => {",
+                  "    pm.expect(pm.response.json().embedding.length).to.equal(768);",
+                  "});",
+                  "pm.test('Latency under 5 seconds', () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "console.log('Embedding latency:', pm.response.responseTime + 'ms');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{embeddingModel}}\",\n  \"prompt\": \"What is the annual leave policy for part-time employees?\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{ollamaUrl}}/api/embeddings",
+              "host": ["{{ollamaUrl}}"],
+              "path": ["api", "embeddings"]
+            },
+            "description": "Measures embedding model response time.\n\nTest asserts response time < 5 seconds.\nCheck the Console tab to see the actual latency in ms.\n\nTypical values:\n  - First call (model cold): 1-3s\n  - Subsequent calls (model warm): 100-500ms"
+          },
+          "response": []
+        },
+        {
+          "name": "Generation Latency Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response generated', () => {",
+                  "    pm.expect(pm.response.json().response).to.not.be.empty;",
+                  "});",
+                  "const totalDuration = pm.response.json().total_duration;",
+                  "const evalCount = pm.response.json().eval_count;",
+                  "const tokensPerSec = evalCount / (totalDuration / 1e9);",
+                  "console.log('Total duration:', (totalDuration / 1e9).toFixed(2) + 's');",
+                  "console.log('Tokens generated:', evalCount);",
+                  "console.log('Tokens/sec:', tokensPerSec.toFixed(1));",
+                  "pm.test('Generates more than 1 token/sec', () => {",
+                  "    pm.expect(tokensPerSec).to.be.above(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{chatModel}}\",\n  \"prompt\": \"In one sentence: what is annual leave?\",\n  \"stream\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{ollamaUrl}}/api/generate",
+              "host": ["{{ollamaUrl}}"],
+              "path": ["api", "generate"]
+            },
+            "description": "Measures LLM generation speed in tokens/second.\n\nCheck the Console tab to see:\n  - Total duration (seconds)\n  - Tokens generated\n  - Tokens/second throughput\n\nTypical for llama3 Q4_0 on consumer hardware:\n  - CPU only: 3-8 tokens/sec\n  - GPU: 20-60 tokens/sec"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
